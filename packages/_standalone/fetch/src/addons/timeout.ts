@@ -22,22 +22,19 @@ export interface TimeoutAddon {
 
 function timeoutMiddleware(timeout: number): FfetchMiddleware {
   return async (request, next) => {
-    const controller = new AbortController()
+    const outer = request.signal
+    outer?.throwIfAborted()
 
+    const controller = new AbortController()
     const timer = timers.setTimeout(() => {
       controller.abort(new TimeoutError(timeout))
     }, timeout)
 
-    if (request.signal != null) {
-      const signal = request.signal
-      if (signal.aborted) {
-        throw signal.reason
-      }
-      signal.addEventListener('abort', () => {
-        controller.abort(signal.reason)
-        timers.clearTimeout(timer)
-      })
+    const onAbort = () => {
+      controller.abort(outer.reason)
+      timers.clearTimeout(timer)
     }
+    outer?.addEventListener('abort', onAbort)
 
     request = new Request(request, {
       signal: controller.signal,
@@ -47,6 +44,7 @@ function timeoutMiddleware(timeout: number): FfetchMiddleware {
       return await next(request)
     } finally {
       timers.clearTimeout(timer)
+      outer?.removeEventListener('abort', onAbort)
     }
   }
 }

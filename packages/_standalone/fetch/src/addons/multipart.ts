@@ -27,14 +27,9 @@ function defaultSerialize(data: Record<string, unknown>) {
   const formData = new FormData()
 
   for (const [key, value] of Object.entries(data)) {
-    if (Array.isArray(value)) {
-      for (let i = 0; i < value.length; i++) {
-        formData.append(key, String(value[i]))
-      }
-    } else if (value instanceof File) {
-      formData.append(key, value, value.name)
-    } else {
-      formData.append(key, String(value))
+    for (const item of Array.isArray(value) ? value : [value]) {
+      if (item == null) continue
+      formData.append(key, item instanceof Blob ? item : String(item))
     }
   }
 
