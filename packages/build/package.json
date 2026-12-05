@@ -1,7 +1,7 @@
 {
   "name": "@fuman/build",
   "type": "module",
-  "version": "0.0.23",
+  "version": "0.0.24",
   "description": "utils for building packages and managing monorepos",
   "license": "MIT",
   "sideEffects": false,
