@@ -1,3 +1,5 @@
+import { once } from 'node:events'
+
 import { ListenerClosedError } from '@fuman/net'
 import { describe, expect, it } from 'vitest'
 import { WebSocket } from 'ws'
@@ -29,7 +31,7 @@ describe('NodeWebSocketServer', () => {
 
     const pending = listener.accept()
     const client = new WebSocket(`ws://127.0.0.1:${address.port}`)
-    const conn = await pending
+    const [conn] = await Promise.all([pending, once(client, 'open')])
 
     listener.close()
     try {
