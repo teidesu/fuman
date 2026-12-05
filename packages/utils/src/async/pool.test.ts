@@ -159,6 +159,20 @@ describe('asyncPool', () => {
       'end pool with error: Error: AggregateError: 2 errors',
     ])
   })
+
+  it('should await a Promise from onError', async () => {
+    const pool = asyncPool(
+      [1],
+      async () => {
+        throw new Error('boom')
+      },
+      {
+        onError: async () => 'throw' as const,
+      },
+    )
+
+    await expect(pool).rejects.toThrow('boom')
+  })
 })
 
 describe('parallelMap', () => {

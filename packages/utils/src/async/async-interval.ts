@@ -19,7 +19,6 @@ export class AsyncInterval {
   #interval: number
   #timer?: timers.Timer
   #onError: (err: unknown) => void = () => {}
-  #stopped = true
 
   constructor(
     handler: (abortSignal: AbortSignal) => Promise<void>,
@@ -33,15 +32,16 @@ export class AsyncInterval {
 
   #onTimeout = () => {
     this.#timer = undefined
+    const signal = this.#abortController.signal
 
     void (async () => {
       try {
-        await this.#handler(this.#abortController.signal)
+        await this.#handler(signal)
       } catch (err) {
         this.#onError(err)
       }
 
-      if (this.#stopped) return
+      if (signal.aborted) return
 
       this.#timer = timers.setTimeout(this.#onTimeout, this.#interval)
     })()
@@ -50,14 +50,12 @@ export class AsyncInterval {
   start(after: number = this.#interval): void {
     this.stop()
 
-    this.#stopped = false
     this.#timer = timers.setTimeout(this.#onTimeout, after)
   }
 
   startNow(): void {
     this.stop()
 
-    this.#stopped = false
     this.#onTimeout()
   }
 
@@ -69,8 +67,6 @@ export class AsyncInterval {
       timers.clearTimeout(this.#timer)
       this.#timer = undefined
     }
-
-    this.#stopped = true
   }
 
   onError(handler: (err: unknown) => void): void {

@@ -884,7 +884,7 @@ describe('readBinaryPlist', () => {
     })
 
     it('ref_size = 0', () => {
-      expect(() => readBinaryPlist(hex.decode('62706c6973743030a10100080a000000000000010000000000000000020000000000000000000000000000000'))).toThrowErrorMatchingInlineSnapshot('[Error: value is too large: 144115188075855872]')
+      expect(() => readBinaryPlist(hex.decode('62706c6973743030a10100080a00000000000001000000000000000002000000000000000000000000000000'))).toThrowErrorMatchingInlineSnapshot('[Error: value is too large: 144115188075855872]')
     })
 
     it('too large offset', () => {
@@ -912,7 +912,7 @@ describe('readBinaryPlist', () => {
     })
 
     it('too large reference index', () => {
-      expect(() => readBinaryPlist(hex.decode('62706c6973743030a10200080a000000000000010100000000000000020000000000000000000000000000000'))).toThrowErrorMatchingInlineSnapshot('[Error: value is too large: 72057594037927936]')
+      expect(() => readBinaryPlist(hex.decode('62706c6973743030a10200080a00000000000001010000000000000002000000000000000000000000000000'))).toThrowErrorMatchingInlineSnapshot('[Error: value is too large: 72057594037927936]')
     })
 
     it('integer overflow in reference index', () => {
@@ -968,11 +968,11 @@ describe('readBinaryPlist', () => {
     })
 
     it('invalid UTF-16', () => {
-      expect(() => readBinaryPlist(hex.decode('62706c697374303061d80008000000000000010100000000000000010000000000000000000000000000000'))).toThrowErrorMatchingInlineSnapshot('[Error: value is too large: 72057594037927936]')
+      expect(() => readBinaryPlist(hex.decode('62706c697374303061d8000800000000000001010000000000000001000000000000000000000000000000'))).toThrowErrorMatchingInlineSnapshot('[Error: value is too large: 72057594037927936]')
     })
 
     it('non-hashable key', () => {
-      expect(() => readBinaryPlist(hex.decode('62706c6973743030d10101a0080000000000000010100000000000000020000000000000000000000000000000c'))).toThrowErrorMatchingInlineSnapshot('[Error: value is too large: 1152921504606846976]')
+      expect(() => readBinaryPlist(hex.decode('62706c6973743030d10101a0080000000000000010100000000000000020000000000000000000000000000000'))).toThrowErrorMatchingInlineSnapshot('[Error: value is too large: 1152921504606846976]')
     })
   })
 })

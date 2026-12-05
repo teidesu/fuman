@@ -10,6 +10,7 @@ import { bitLength } from './math.js'
  * @param le  Whether to use little-endian encoding
  */
 export function toBytes(value: bigint, length = 0, le = false): Uint8Array {
+  if (value < 0n) throw new RangeError('Negative values are not supported')
   const bits = bitLength(value)
   const bytes = Math.ceil(bits / 8)
 

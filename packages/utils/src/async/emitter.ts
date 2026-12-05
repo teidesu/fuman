@@ -4,19 +4,21 @@ export class Emitter<T> {
 
   #emitFew = (value: T) => {
     // avoid the overhead of looping for few listeners (up to 5)
-    const len = this.#listeners.length
-    this.#listeners[0](value)
+    const listeners = this.#listeners
+    const len = listeners.length
+    listeners[0](value)
 
-    len > 1 && this.#listeners[1](value)
-    len > 2 && this.#listeners[2](value)
-    len > 3 && this.#listeners[3](value)
-    len > 4 && this.#listeners[4](value)
+    len > 1 && listeners[1](value)
+    len > 2 && listeners[2](value)
+    len > 3 && listeners[3](value)
+    len > 4 && listeners[4](value)
   }
 
   #emitAll = (value: T) => {
-    const len = this.#listeners.length
+    const listeners = this.#listeners
+    const len = listeners.length
     for (let i = 0; i < len; i++) {
-      this.#listeners[i](value)
+      listeners[i](value)
     }
   }
 
@@ -25,7 +27,7 @@ export class Emitter<T> {
   }
 
   add(listener: (value: T) => void): void {
-    this.#listeners.push(listener)
+    this.#listeners = [...this.#listeners, listener]
 
     if (this.#listeners.length === 1) {
       this.#emit = listener
@@ -43,6 +45,7 @@ export class Emitter<T> {
   remove(listener: (value: T) => void): void {
     const idx = this.#listeners.indexOf(listener)
     if (idx === -1) return
+    this.#listeners = this.#listeners.slice()
     this.#listeners.splice(idx, 1)
 
     if (this.#listeners.length === 0) {
@@ -74,7 +77,7 @@ export class Emitter<T> {
   }
 
   clear(): void {
-    this.#listeners.length = 0
+    this.#listeners = []
     this.#emit = () => {}
   }
 }

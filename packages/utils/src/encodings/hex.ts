@@ -73,6 +73,10 @@ export function encode(buf: Uint8Array): string {
 export function decode(string: string): Uint8Array {
   if (typeof Buffer !== 'undefined') {
     const buf = Buffer.from(string, 'hex')
+    // Buffer silently stops at the first invalid pair
+    if (buf.length * 2 !== string.length) {
+      throw new Error('Invalid hex string')
+    }
     return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
   }
   if (HAS_FROM_HEX) {

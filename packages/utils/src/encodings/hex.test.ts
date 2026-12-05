@@ -20,6 +20,20 @@ describe('hex', () => {
     it('should decode from hex', () => {
       expect(decode('010203')).toEqual(new Uint8Array([1, 2, 3]))
     })
+
+    it('should throw on invalid hex', () => {
+      expect(() => decode('zz')).toThrow()
+      expect(() => decode('abc')).toThrow()
+
+      vi.unstubAllGlobals()
+      try {
+        expect(() => decode('zz')).toThrow()
+        expect(() => decode('abc')).toThrow()
+        expect(() => decode('01zz')).toThrow()
+      } finally {
+        vi.stubGlobal('Buffer', undefined)
+      }
+    })
   })
 
   it('should handle huge buffers', () => {

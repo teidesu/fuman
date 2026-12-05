@@ -43,21 +43,21 @@ export class CustomMap<ExternalKey, InternalKey, V> implements Map<ExternalKey, 
   getOrInsert(key: ExternalKey, defaultValue: V): V {
     const internalKey = this.#mapperTo(key)
     let value = this.#map.get(internalKey)
-    if (value == null) {
+    if (value === undefined && !this.#map.has(internalKey)) {
       value = defaultValue
       this.#map.set(internalKey, value)
     }
-    return value
+    return value as V
   }
 
   getOrInsertComputed(key: ExternalKey, callback: (key: ExternalKey) => V): V {
     const internalKey = this.#mapperTo(key)
     let value = this.#map.get(internalKey)
-    if (value == null) {
+    if (value === undefined && !this.#map.has(internalKey)) {
       value = callback(key)
       this.#map.set(internalKey, value)
     }
-    return value
+    return value as V
   }
 
   has(key: ExternalKey): boolean {

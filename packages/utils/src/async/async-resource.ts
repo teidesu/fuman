@@ -130,18 +130,21 @@ export class AsyncResource<T> {
     }
 
     this.#abort?.abort()
-    this.#abort = new AbortController()
-    this.#ctx.abort = this.#abort.signal
+    const abort = new AbortController()
+    this.#abort = abort
+    this.#ctx.abort = abort.signal
     this.#updating = new Deferred()
 
     let result
     try {
       result = await this.params.fetcher(this.#ctx)
     } catch (e) {
-      if (this.params.onError) {
-        this.params.onError(e, this.#ctx)
-      } else {
-        console.error(e)
+      if (!abort.signal.aborted) {
+        if (this.params.onError) {
+          this.params.onError(e, this.#ctx)
+        } else {
+          console.error(e)
+        }
       }
       this.#updating.resolve()
       this.#updating = undefined

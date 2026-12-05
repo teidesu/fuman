@@ -80,6 +80,12 @@ export interface DeepMergeOptions {
   objects?: 'replace' | 'merge' | 'ignore'
 }
 
+function isPlainObject(value: unknown): value is object {
+  if (typeof value !== 'object' || value === null) return false
+  const proto = Object.getPrototypeOf(value) as unknown
+  return proto === Object.prototype || proto === null
+}
+
 export function deepMerge<T extends object = object>(into: T, from: MaybeArray<T>, options?: DeepMergeOptions): T
 export function deepMerge<T extends object = object, S extends object = T>(into: T, from: MaybeArray<S>, options?: DeepMergeOptions): DeepMerge<T, S>
 export function deepMerge<T extends object = object, S extends object = T>(into: T, from: MaybeArray<T>, options?: DeepMergeOptions): DeepMerge<T, S> {
@@ -127,9 +133,14 @@ export function deepMerge<T extends object = object, S extends object = T>(into:
       }
 
       if (typeof value === 'object' && value !== null) {
+        if (!isPlainObject(value)) {
+          if (onProperties === 'ignore' && existing !== undefined) continue
+          into[key] = value
+          continue
+        }
         if (onObjects === 'merge') {
-          if (typeof existing === 'object' && existing !== null) {
-            into[key] = deepMerge(existing, value)
+          if (isPlainObject(existing)) {
+            into[key] = deepMerge(existing, value, options)
             continue
           } else {
             into[key] = value

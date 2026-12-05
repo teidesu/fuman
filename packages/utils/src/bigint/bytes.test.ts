@@ -36,6 +36,10 @@ describe('toBytes', () => {
     expect([...toBytes(num, 0, false)]).eql([...buf])
     expect([...toBytes(num, 0, true)]).eql([...buf.reverse()])
   })
+
+  it('should throw on negative values', () => {
+    expect(() => toBytes(-1n)).toThrow(RangeError)
+  })
 })
 
 describe('fromBytes', () => {

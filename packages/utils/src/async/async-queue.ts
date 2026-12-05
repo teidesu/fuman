@@ -2,6 +2,8 @@ import { Deque } from '../structures/deque.js'
 
 import { Deferred } from './deferred.js'
 
+const END = Symbol('END')
+
 export class AsyncQueue<T> {
   constructor(from?: ArrayLike<T> | Deque<T>) {
     if (from) {
@@ -23,7 +25,7 @@ export class AsyncQueue<T> {
    */
   readonly queue: Deque<T>
 
-  #waiters = new Deque<Deferred<T | undefined>>()
+  #waiters = new Deque<Deferred<T | typeof END>>()
   #ended = false
 
   get length(): number {
@@ -52,7 +54,7 @@ export class AsyncQueue<T> {
 
     this.#ended = true
     for (const waiter of this.#waiters) {
-      waiter.resolve(undefined)
+      waiter.resolve(END)
     }
     this.#waiters.clear()
   }
@@ -69,23 +71,30 @@ export class AsyncQueue<T> {
     return this.queue.popFront()
   }
 
-  async nextOrWait(): Promise<T | undefined> {
-    if (this.queue.length > 0 || this.#ended) {
-      return this.queue.popFront()
+  async #nextOrEnd(): Promise<T | typeof END> {
+    if (this.queue.length > 0) {
+      return this.queue.popFront() as T
+    }
+    if (this.#ended) {
+      return END
     }
 
-    const waiter = new Deferred<T | undefined>()
+    const waiter = new Deferred<T | typeof END>()
     this.#waiters.pushBack(waiter)
-
     return waiter.promise
+  }
+
+  async nextOrWait(): Promise<T | undefined> {
+    const item = await this.#nextOrEnd()
+    return item === END ? undefined : item
   }
 
   [Symbol.asyncIterator](): AsyncIterableIterator<T> {
     const iterator: AsyncIterableIterator<T> = {
       [Symbol.asyncIterator]: () => iterator,
       next: async () => {
-        const item = await this.nextOrWait()
-        if (item === undefined) return { done: true, value: undefined }
+        const item = await this.#nextOrEnd()
+        if (item === END) return { done: true, value: undefined }
 
         return { value: item, done: false }
       },
