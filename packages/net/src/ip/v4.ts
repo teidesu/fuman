@@ -10,7 +10,7 @@ export function parseV4(input: string): Ipv4Address {
   if (octetsCount === 1) {
     // single number, treat as 32-bit integer
     const num = Number(octets[0])
-    if (Number.isNaN(num) || num < 0 || num > 4294967295) {
+    if (octets[0] === '' || Number.isNaN(num) || num < 0 || num > 4294967295) {
       throw new Error(`Invalid IPv4 address: ${input}`)
     }
 
@@ -38,7 +38,7 @@ export function parseV4(input: string): Ipv4Address {
   for (let i = 0; i < octetsCount; i++) {
     const part = Number(octets[i])
 
-    if (Number.isNaN(part) || part < 0 || part > 255) {
+    if (octets[i] === '' || Number.isNaN(part) || part < 0 || part > 255) {
       throw new Error(`Invalid IPv4 address: ${input}`)
     }
 

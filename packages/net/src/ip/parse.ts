@@ -12,12 +12,16 @@ export function parse(ip: string): Ipv4Address | Ipv6Address {
 
 export function parseWithPort(ip: string): [Ipv4Address | Ipv6Address, number] {
   const lastColon = ip.lastIndexOf(':')
-
   const addr = ip.slice(0, lastColon)
-  const port = Number(ip.slice(lastColon + 1))
+  const portStr = ip.slice(lastColon + 1)
 
-  if (Number.isNaN(port) || port < 0 || port > 65535) {
-    throw new Error(`Invalid port: ${ip} (in ${ip})`)
+  if (lastColon <= 0 || (addr.includes(':') && !(addr.startsWith('[') && addr.endsWith(']')))) {
+    throw new Error(`Invalid address with port: ${ip}`)
+  }
+
+  const port = Number(portStr)
+  if (!/^\d{1,5}$/.test(portStr) || port > 65535) {
+    throw new Error(`Invalid port: ${portStr} (in ${ip})`)
   }
 
   return [parse(addr), port]
@@ -32,5 +36,9 @@ export function stringify(parsed: Ipv4Address | Ipv6Address): string {
 }
 
 export function stringifyWithPort(parsed: Ipv4Address | Ipv6Address, port: number): string {
-  return `${stringify(parsed)}:${port}`
+  const host = stringify(parsed)
+  if (parsed.type === 'ipv6') {
+    return `[${host}]:${port}`
+  }
+  return `${host}:${port}`
 }

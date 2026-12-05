@@ -3,6 +3,7 @@ import type { ISyncReadable, ISyncWritable } from '@fuman/io'
 import type { Ipv6Address } from './types.js'
 import { read } from '@fuman/io'
 import { typed, u8 } from '@fuman/utils'
+import { parseV4 } from './v4.js'
 
 const IPV6_PARTS = 8
 
@@ -45,13 +46,13 @@ export function parseV6(string: string): Ipv6Address {
       // but handling it within the same loop is more complex
       // and might lead to performance issues in the more common
       // case (which is parsing pure IPv6 addresses)
-      const ipv4 = str.split('.')
-      if (ipv4.length !== 4) {
+      if (str.split('.').length !== 4) {
         throw new Error(`Invalid IPv4 part: ${str} (in ${string})`)
       }
 
-      addPart('', Number.parseInt(ipv4[0], 10) << 8 | Number.parseInt(ipv4[1], 10))
-      addPart('', Number.parseInt(ipv4[2], 10) << 8 | Number.parseInt(ipv4[3], 10))
+      const ipv4 = parseV4(str).parts
+      addPart('', ipv4[0] << 8 | ipv4[1])
+      addPart('', ipv4[2] << 8 | ipv4[3])
 
       return
     }

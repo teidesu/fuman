@@ -45,6 +45,28 @@ describe('parseWithPort', () => {
       1234,
     ])
   })
+
+  it('should throw on a missing closing bracket', () => {
+    expect(() => ip.parseWithPort('[2001:db8::1:443')).toThrow('Invalid address with port')
+  })
+
+  it('should throw when there is no colon', () => {
+    expect(() => ip.parseWithPort('1234')).toThrow('Invalid address with port')
+  })
+
+  it('should throw on unbracketed ipv6', () => {
+    expect(() => ip.parseWithPort('2001:db8::1')).toThrow('Invalid address with port')
+    expect(() => ip.parseWithPort('2001:db8::1:443')).toThrow('Invalid address with port')
+  })
+
+  it('should throw on a malformed port', () => {
+    for (const input of ['1.2.3.4:', '1.2.3.4:0x50', '1.2.3.4:1.5', '1.2.3.4:65536', '[::1]:']) { expect(() => ip.parseWithPort(input)).toThrow('Invalid port') }
+  })
+
+  it('should throw on an empty host', () => {
+    expect(() => ip.parseWithPort(':80')).toThrow()
+    expect(() => ip.parseWithPort('[]:80')).toThrow()
+  })
 })
 
 describe('stringify', () => {
@@ -60,5 +82,21 @@ describe('stringify', () => {
       type: 'ipv6',
       parts: new Uint16Array([0, 0, 0, 0, 0, 0, 0, 1]),
     })).toBe('::1')
+  })
+})
+
+describe('stringifyWithPort', () => {
+  it('should stringify ipv4 with port', () => {
+    expect(ip.stringifyWithPort({
+      type: 'ipv4',
+      parts: new Uint8Array([127, 0, 0, 1]),
+    }, 1234)).toBe('127.0.0.1:1234')
+  })
+
+  it('should stringify ipv6 with port in brackets', () => {
+    expect(ip.stringifyWithPort({
+      type: 'ipv6',
+      parts: new Uint16Array([0x2001, 0xDB8, 0, 0, 0, 0, 0, 1]),
+    }, 443)).toBe('[2001:db8::1]:443')
   })
 })
