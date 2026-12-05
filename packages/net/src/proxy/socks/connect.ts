@@ -90,6 +90,12 @@ async function connectV5(
       await read.async.exactly(reader, 6)
       break
     }
+    case 0x03: {
+      // BNDADDR is a domain name prefixed with its length byte
+      const [len] = await read.async.exactly(reader, 1)
+      await read.async.exactly(reader, len + 2)
+      break
+    }
     case 0x04: {
       // BNDADDR is IPv6, 18 bytes total
       await read.async.exactly(reader, 18)

@@ -262,6 +262,24 @@ describe('performSocksHandshake', () => {
       expect(rx.available).toBe(0)
     })
 
+    it('should handle domain BNDADDR', async () => {
+      const tx = Bytes.alloc()
+      const rx = Bytes.from(new Uint8Array([
+        // greeting (v5, no auth)
+        ...[0x05, 0x00],
+        // connect response (domain BNDADDR)
+        ...[0x05, 0x00, 0x00, 0x03, 7, ...new TextEncoder().encode('example'), 0x00, 0x50],
+      ]))
+
+      await performSocksHandshake(rx, tx, proxy, endpoint)
+
+      expect(tx.result()).toEqual(new Uint8Array([
+        ...buildSocks5Greeting(true),
+        ...buildSocks5Connect(endpoint),
+      ]))
+      expect(rx.available).toBe(0)
+    })
+
     it('should handle ipv6 BNDADDR', async () => {
       const tx = Bytes.alloc()
       const rx = Bytes.from(new Uint8Array([
