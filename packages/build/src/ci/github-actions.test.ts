@@ -12,7 +12,7 @@ describe('writeGithubActionsOutput', () => {
   afterEach(async () => {
     if (previous === undefined) delete process.env.GITHUB_OUTPUT
     else process.env.GITHUB_OUTPUT = previous
-    if (dir) await rm(dir, { recursive: true, force: true })
+    if (dir != null) await rm(dir, { recursive: true, force: true })
     dir = undefined
   })
 

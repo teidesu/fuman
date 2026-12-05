@@ -1,5 +1,6 @@
 import { ListenerClosedError } from '@fuman/net'
 import { describe, expect, it } from 'vitest'
+import { WebSocket } from 'ws'
 import { listenWs } from './websocket.js'
 
 describe('NodeWebSocketServer', () => {
