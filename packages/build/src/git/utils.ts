@@ -210,24 +210,30 @@ export interface ConventionalCommit {
   type: string
   /** scope of the commit (i.e. "scope" in `feat(scope): subject`) */
   scope?: string
-  /** whether the commit is marked as breaking with an exclamation mark */
+  /** whether the commit is a breaking change (`!` in the header or a BREAKING CHANGE footer) */
   breaking: boolean
   /** subject of the commit */
   subject: string
 }
 
-/** parse a conventional commit message */
-export function parseConventionalCommit(msg: string): ConventionalCommit | null {
-  const match = msg.match(/^(\w+)(?:\(([^)]+)\))?(!?): (.+)$/)
-
+/**
+ * parse a conventional commit message
+ *
+ * @param msg  commit message (subject, optionally followed by the body)
+ * @param description  commit body, checked for a `BREAKING CHANGE:` footer
+ */
+export function parseConventionalCommit(msg: string, description = ''): ConventionalCommit | null {
+  const [header, ...rest] = `${msg}\n${description}`.split('\n')
+  const match = header.match(/^(\w+)(?:\(([^)]+)\))?(!?): (.+)$/)
   if (!match) return null
 
-  const [, type, scope, breaking, subject] = match
+  const [, type, scope, bang, subject] = match
+  const footerBreaking = rest.some(line => /^BREAKING[- ]CHANGE:/.test(line.trim()))
 
   return {
     type,
     scope,
-    breaking: Boolean(breaking),
+    breaking: Boolean(bang) || footerBreaking,
     subject,
   }
 }

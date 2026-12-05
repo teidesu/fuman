@@ -16,6 +16,8 @@ export async function createGithubRelease(params: {
     body: Uint8Array
   }[]
   apiUrl?: string
+  /** whether to throw if an artifact fails to upload (by default the error is only logged) */
+  failOnArtifactError?: boolean
 }): Promise<number> {
   const ffetch = ffetchBase.extend({
     baseUrl: params.apiUrl ?? 'https://api.github.com',
@@ -59,7 +61,7 @@ export async function createGithubRelease(params: {
       onError: (item, idx, err) => {
         console.error('failed to upload artifact:', item.name)
         console.error(err)
-        return 'ignore'
+        return params.failOnArtifactError ? 'throw' : 'ignore'
       },
     })
   }

@@ -1,6 +1,7 @@
 import type { WorkspacePackage } from '../../package-json/collect-package-jsons.js'
 import * as fsp from 'node:fs/promises'
 
+import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import process from 'node:process'
 
@@ -66,139 +67,145 @@ export async function publishPackages(params: {
   const failed: string[] = []
   const tarballs: string[] = []
 
+  const npmEnv = { ...process.env }
+  let npmrcDir: string | undefined
   if (token != null && !dryRun) {
-    await exec([
-      'npm',
-      'config',
-      'set',
-      '--global',
-      new URL(':_authToken', registryUrl).href.replace(/^https:\/\//, '//'),
-      token,
-    ], { throwOnError: true })
+    npmrcDir = await fsp.mkdtemp(join(tmpdir(), 'fuman-npm-'))
+    const npmrc = join(npmrcDir, '.npmrc')
+    await fsp.writeFile(npmrc, `${new URL(':_authToken', registryUrl).href.replace(/^https:\/\//, '//')}=${token}\n`, { mode: 0o600 })
+    npmEnv.npm_config_userconfig = npmrc
   }
 
-  if (!dryRun) {
-    // validate the token
-    await exec(['npm', 'whoami', '--registry', registryUrl], { throwOnError: true })
-  }
-
-  if (
-    !noProvenance
-    && isRunningInGithubActions()
-    && Boolean(process.env.ACTIONS_ID_TOKEN_REQUEST_URL)
-    && registryUrl === DEFAULT_REGISTRY_URL
-  ) {
-    // we can use --provenance flag to generate a provenance statement
-    if (!publishArgs.some(it => it.startsWith('--provenance'))) {
-      publishArgs.push('--provenance')
+  try {
+    if (!dryRun) {
+      // validate the token
+      await exec(['npm', 'whoami', '--registry', registryUrl], { throwOnError: true, env: npmEnv })
     }
-  }
 
-  for (const pkg of toPublish) {
-    // check if this version is already published
-    const pkgVersion = fixedVersion ?? asNonNull(pkg.json.version)
-    if (!dryRun && !skipVersionCheck && await npmCheckVersion({
-      registry: registryUrl,
-      package: asNonNull(pkg.json.name),
-      version: pkgVersion,
-    })) {
-      if (unpublishExisting) {
-        await exec([
-          'npm',
-          'unpublish',
-          '--force',
-          '--registry',
-          registryUrl,
-          `${asNonNull(pkg.json.name)}@${pkgVersion}`,
-        ], {
-          stdio: 'inherit',
-        })
-      } else {
-        console.log(`Skipping ${pkg.json.name}@${pkgVersion} because it is already published`)
-        continue
+    if (
+      !noProvenance
+      && isRunningInGithubActions()
+      && Boolean(process.env.ACTIONS_ID_TOKEN_REQUEST_URL)
+      && registryUrl === DEFAULT_REGISTRY_URL
+    ) {
+      // we can use --provenance flag to generate a provenance statement
+      if (!publishArgs.some(it => it.startsWith('--provenance'))) {
+        publishArgs.push('--provenance')
       }
     }
 
-    if (withBuild) {
-      if (pkg.json.scripts?.build !== undefined) {
-        const res = await exec([
-          'npm',
-          'run',
-          'build',
-        ], {
-          cwd: join(pkg.path),
-          stdio: 'inherit',
-        })
-
-        if (res.exitCode !== 0) {
-          console.log('failed to build %s', pkg.json.name)
-          failed.push(asNonNull(pkg.json.name))
-          continue
-        }
-      } else {
-        try {
-          await buildPackage({
-            workspaceRoot,
-            workspace,
-            packageName: asNonNull(pkg.json.name),
-            fixedVersion,
+    for (const pkg of toPublish) {
+      // check if this version is already published
+      const pkgVersion = fixedVersion ?? asNonNull(pkg.json.version)
+      if (!dryRun && !skipVersionCheck && await npmCheckVersion({
+        registry: registryUrl,
+        package: asNonNull(pkg.json.name),
+        version: pkgVersion,
+      })) {
+        if (unpublishExisting) {
+          await exec([
+            'npm',
+            'unpublish',
+            '--force',
+            '--registry',
+            registryUrl,
+            `${asNonNull(pkg.json.name)}@${pkgVersion}`,
+          ], {
+            stdio: 'inherit',
+            env: npmEnv,
           })
-        } catch (err) {
-          console.log('failed to build %s:', pkg.json.name)
-          console.error(err)
-          failed.push(asNonNull(pkg.json.name))
+        } else {
+          console.log(`Skipping ${pkg.json.name}@${pkgVersion} because it is already published`)
           continue
         }
       }
-    }
 
-    const fullDistDir = join(pkg.path, distDir)
+      if (withBuild) {
+        if (pkg.json.scripts?.build !== undefined) {
+          const res = await exec([
+            'npm',
+            'run',
+            'build',
+          ], {
+            cwd: join(pkg.path),
+            stdio: 'inherit',
+          })
 
-    if (fixedVersion != null) {
-      // NB: we always generate package.json in dist/ regardless of the original package.json format
-      const distPkgJsonPath = join(fullDistDir, 'package.json')
-
-      const pkgJson = await parsePackageJsonFile(distPkgJsonPath)
-      pkgJson.version = fixedVersion
-      await fsp.writeFile(distPkgJsonPath, JSON.stringify(pkgJson, null, 4))
-    }
-
-    console.log(`publishing ${pkg.json.name}@${pkgVersion}`)
-
-    if (pkg.json.name?.includes('/')) {
-      // scoped packages are published as `private` by default,
-      // which is not an obvious choice. unless the user explicitly
-      // opts in, we will publish them as public
-      if (!publishArgs.some(it => it.startsWith('--access'))) {
-        publishArgs.push('--access=public')
+          if (res.exitCode !== 0) {
+            console.log('failed to build %s', pkg.json.name)
+            failed.push(asNonNull(pkg.json.name))
+            continue
+          }
+        } else {
+          try {
+            await buildPackage({
+              workspaceRoot,
+              workspace,
+              packageName: asNonNull(pkg.json.name),
+              fixedVersion,
+            })
+          } catch (err) {
+            console.log('failed to build %s:', pkg.json.name)
+            console.error(err)
+            failed.push(asNonNull(pkg.json.name))
+            continue
+          }
+        }
       }
-    }
 
-    const res = await exec([
-      'npm',
-      'publish',
-      '--registry',
-      registryUrl,
-      ...(dryRun ? ['--dry-run'] : ['-q']),
-      ...publishArgs,
-    ], {
-      cwd: fullDistDir,
-      stdio: 'inherit',
-    })
+      const fullDistDir = join(pkg.path, distDir)
 
-    if (res.exitCode !== 0) {
-      failed.push(asNonNull(pkg.json.name))
-    }
+      if (fixedVersion != null) {
+        // NB: we always generate package.json in dist/ regardless of the original package.json format
+        const distPkgJsonPath = join(fullDistDir, 'package.json')
 
-    if (withTarballs) {
-      const tar = await exec(['npm', 'pack', '-q'], {
+        const pkgJson = await parsePackageJsonFile(distPkgJsonPath)
+        pkgJson.version = fixedVersion
+        await fsp.writeFile(distPkgJsonPath, JSON.stringify(pkgJson, null, 4))
+      }
+
+      console.log(`publishing ${pkg.json.name}@${pkgVersion}`)
+
+      if (pkg.json.name?.includes('/')) {
+        // scoped packages are published as `private` by default,
+        // which is not an obvious choice. unless the user explicitly
+        // opts in, we will publish them as public
+        if (!publishArgs.some(it => it.startsWith('--access'))) {
+          publishArgs.push('--access=public')
+        }
+      }
+
+      const res = await exec([
+        'npm',
+        'publish',
+        '--registry',
+        registryUrl,
+        ...(dryRun ? ['--dry-run'] : ['-q']),
+        ...publishArgs,
+      ], {
         cwd: fullDistDir,
+        stdio: 'inherit',
+        env: npmEnv,
       })
-      if (tar.exitCode !== 0) {
-        console.error(tar.stderr)
-      } else {
-        tarballs.push(join(fullDistDir, tar.stdout.trim()))
+
+      if (res.exitCode !== 0) {
+        failed.push(asNonNull(pkg.json.name))
       }
+
+      if (withTarballs) {
+        const tar = await exec(['npm', 'pack', '-q'], {
+          cwd: fullDistDir,
+        })
+        if (tar.exitCode !== 0) {
+          console.error(tar.stderr)
+        } else {
+          tarballs.push(join(fullDistDir, tar.stdout.trim()))
+        }
+      }
+    }
+  } finally {
+    if (npmrcDir != null) {
+      await fsp.rm(npmrcDir, { recursive: true, force: true })
     }
   }
 

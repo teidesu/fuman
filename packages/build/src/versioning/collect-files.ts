@@ -61,7 +61,9 @@ export async function findProjectChangedFiles(
 
   // update paths to be relative to workspace root
   const packages = (params.workspace ?? (await collectPackageJsons(root)))
-    .map(pkg => ({ ...pkg, path: relative(root, pkg.path) }))
+    .filter(pkg => !pkg.root)
+    .map(pkg => ({ ...pkg, path: relative(root, pkg.path).replace(/\\/g, '/') }))
+    .sort((a, b) => b.path.length - a.path.length)
 
   const files: ProjectChangedFile[] = []
 
@@ -69,7 +71,7 @@ export async function findProjectChangedFiles(
   const excludeGlobs = exclude == null ? null : picomatch(exclude)
 
   for (const file of changed) {
-    const pkg = packages.find(pkg => file.startsWith(pkg.path))
+    const pkg = packages.find(pkg => file.startsWith(`${pkg.path}/`))
     if (!pkg) continue
 
     const relPath = relative(pkg.path, file)

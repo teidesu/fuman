@@ -1,5 +1,5 @@
 import type { WorkspacePackage } from '../../package-json/collect-package-jsons.js'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 
 import process from 'node:process'
 
@@ -51,11 +51,6 @@ export async function runContinuousRelease(params: {
       since,
     })
 
-    if (!changedPackages.length) {
-      console.log(`🤔 no packages changed since ${since}, nothing to do`)
-      return
-    }
-
     // we want to also publish any packages that depend on the changed ones
     const changedPackagesNames = new Set<string>()
     for (const pkg of changedPackages) {
@@ -85,7 +80,11 @@ export async function runContinuousRelease(params: {
       }
     }
 
-    packages = changedPackages
+    packages = filterPackageJsonsForPublish(changedPackages, 'npm')
+    if (!packages.length) {
+      console.log(`🤔 no packages changed since ${since}, nothing to do`)
+      return
+    }
 
     console.log(`📝 only publishing changed packages since ${since}:`)
     for (const pkg of packages) {
@@ -157,6 +156,7 @@ export const runContinuousReleaseCli = bc.command({
   transform: (args) => {
     return {
       ...args,
+      workspaceRoot: args.root != null ? resolve(process.cwd(), args.root) : process.cwd(),
       extraArgs: args.extraArgs?.split(' '),
     }
   },

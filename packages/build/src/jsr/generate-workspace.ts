@@ -206,7 +206,7 @@ export async function generateDenoWorkspace(params: {
     const workspaceVersions = collectVersions(workspacePackages)
 
     const { packageJson, packageJsonOrig } = processPackageJson({
-      packageJson: pkg.json,
+      packageJson: hookContext.packageJson,
       rootPackageJson: rootPackage.json,
       workspaceVersions,
       // since there's no bundling, we can't drop any deps.
@@ -234,6 +234,7 @@ export async function generateDenoWorkspace(params: {
     })
 
     packageConfig?.jsr?.finalizeDenoJson?.(hookContext, denoJson)
+    rootConfig?.finalizeDenoJson?.(hookContext, denoJson)
 
     await fsp.writeFile(join(packageOutRoot, 'deno.json'), JSON.stringify(denoJson, null, 4))
 

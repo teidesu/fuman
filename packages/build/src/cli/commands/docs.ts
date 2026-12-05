@@ -97,7 +97,7 @@ class FumanTypedocReader implements td.OptionsReader {
     }
 
     pkgConfig?.preparePackageJson?.(hookContext)
-    const { entrypoints } = processPackageJson({ packageJson: pkg.json, onlyEntrypoints: true })
+    const { entrypoints } = processPackageJson({ packageJson: hookContext.packageJson, onlyEntrypoints: true })
     options.setValue('entryPoints', Object.values(entrypoints), cwd)
 
     // forward package-specific typedoc options

@@ -61,7 +61,7 @@ function determineBumpType(params: {
   let hasFeatures = false
 
   for (const commit of commits) {
-    const parsed = parseConventionalCommit(commit.message)
+    const parsed = parseConventionalCommit(commit.message, commit.description)
     if (!parsed) continue
 
     if (parsed.breaking) hasBreakingChanges = true
@@ -157,8 +157,8 @@ export async function bumpVersion(params: {
       commits,
     })
     // todo probably remove
-    hasFeatures = commits.some(commit => parseConventionalCommit(commit.message)?.type === 'feat')
-    hasBreakingChanges = commits.some(commit => parseConventionalCommit(commit.message)?.breaking)
+    hasFeatures = commits.some(commit => parseConventionalCommit(commit.message, commit.description)?.type === 'feat')
+    hasBreakingChanges = commits.some(commit => parseConventionalCommit(commit.message, commit.description)?.breaking)
   }
 
   const nextVersion = inc(maxVersion, type)

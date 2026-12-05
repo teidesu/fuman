@@ -38,6 +38,9 @@ export const releaseCli = bc.command({
       .desc('github repo to create a release for (defaults to GITHUB_REPOSITORY env var)'),
     githubApiUrl: bc.string('github-api-url')
       .desc('github api url to use for creating a release (for github-compatible apis)'),
+    githubFailOnUploadError: bc.boolean('github-fail-on-upload-error')
+      .desc('whether to fail if a release artifact fails to upload')
+      .default(false),
 
     withJsr: bc.boolean('with-jsr')
       .desc('whether to publish to jsr')
@@ -54,7 +57,7 @@ export const releaseCli = bc.command({
     withNpm: bc.boolean('with-npm')
       .desc('whether to publish to npm'),
     npmToken: bc.string('npm-token')
-      .desc('npm token to use for publishing (note: this will override the global .npmrc file)'),
+      .desc('npm token to use for publishing'),
     npmPublishArgs: bc.string('npm-publish-args')
       .desc('additional arguments to pass to `npm publish`'),
     npmDistDir: bc.string('npm-dist-dir')
@@ -347,6 +350,8 @@ export const releaseCli = bc.command({
           tag: tagName,
           name: tagName,
           body: changelog,
+          apiUrl: args.githubApiUrl,
+          failOnArtifactError: args.githubFailOnUploadError,
           artifacts: await parallelMap(tarballs, async file => ({
             name: basename(file),
             type: 'application/gzip',
